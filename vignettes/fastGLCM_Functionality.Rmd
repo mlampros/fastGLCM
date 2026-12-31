@@ -126,6 +126,6 @@ plot_multi_images(list_images = res_glcm,
 
 **Credits:**
 
-* The [ALOS-3 simulation image](https://www.eorc.jaxa.jp/ALOS/en/alos-3/datause/a3_simulation_e.htm) is based on the sample product provided by JAXA. Please, read the [terms of use for this sample product](https://earth.jaxa.jp/en/data/policy/)
+* The ALOS-3 simulation image is based on the sample product provided by JAXA (&copy;JAXA), which was published on the page `https://www.eorc.jaxa.jp/ALOS/en/alos-3/datause/a3_simulation_e.htm` of the JAXA EORC website. Please, read the [terms of use for this sample product](https://earth.jaxa.jp/en/data/policy/)
 
 <br>
