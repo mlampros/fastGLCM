@@ -8,9 +8,10 @@
 # init <- fastglcm$new()
 }
 \description{
-GLCM feature texture extraction
-
-GLCM feature texture extraction
+The \emph{fastglcm} R6 class uses the Python code of the 'GLCM_Python_Code' directory of the package through the \emph{reticulate} R package. It requires Python and
+the \emph{numpy} and \emph{opencv-python-headless} (or \emph{opencv-python}) Python packages. If no Python configuration is selected, then \emph{reticulate} installs them
+in a temporary Python environment the first time that the class is used (see \code{\link[reticulate]{py_require}}). To use your own Python configuration select it
+(for instance with \code{reticulate::use_python()}) before the first use of the class.
 }
 \section{Methods}{
 
@@ -73,8 +74,8 @@ for (item_m in methods_py) {
                                method = item_m,
                                vmin = as.integer(MIN),
                                vmax = as.integer(MAX),
-                               levels = as.integer(8),
-                               ks = as.integer(5),
+                               levels = 8,
+                               ks = 5,
                                distance = 1.0,
                                angle = 0.0)
 
@@ -112,29 +113,32 @@ https://github.com/1044197988/Python-Image-feature-extraction
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-fastglcm-new}{\code{fastglcm$new()}}
-\item \href{#method-fastglcm-GLCM_compute}{\code{fastglcm$GLCM_compute()}}
-\item \href{#method-fastglcm-clone}{\code{fastglcm$clone()}}
-}
+  \itemize{
+    \item \href{#method-fastglcm-initialize}{\code{fastglcm$new()}}
+    \item \href{#method-fastglcm-GLCM_compute}{\code{fastglcm$GLCM_compute()}}
+    \item \href{#method-fastglcm-clone}{\code{fastglcm$clone()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-fastglcm-new"></a>}}
-\if{latex}{\out{\hypertarget{method-fastglcm-new}{}}}
-\subsection{Method \code{new()}}{
-Initialization method for the 'fastglcm' R6 class
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{fastglcm$new()}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-fastglcm-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-fastglcm-initialize}{}}}
+\subsection{\code{fastglcm$new()}}{
+  Initialization method for the 'fastglcm' R6 class
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{fastglcm$new()}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-fastglcm-GLCM_compute"></a>}}
 \if{latex}{\out{\hypertarget{method-fastglcm-GLCM_compute}{}}}
-\subsection{Method \code{GLCM_compute()}}{
-The GLCM computation method to receive the results
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{fastglcm$GLCM_compute(
+\subsection{\code{fastglcm$GLCM_compute()}}{
+  The GLCM computation method to receive the results
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{fastglcm$GLCM_compute(
   img,
   method,
   vmin = 0,
@@ -144,51 +148,46 @@ The GLCM computation method to receive the results
   distance = 1,
   angle = 0,
   verbose = FALSE
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{img}}{a numeric matrix}
+      \item{\code{method}}{a character string specifying the method. Can be one of 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM_Energy', 'max' or 'entropy'}
+      \item{\code{vmin}}{a numeric value specifying the minimum value of the input image ( \emph{img} )}
+      \item{\code{vmax}}{a numeric value specifying the maximum value of the input image ( \emph{img} )}
+      \item{\code{levels}}{an integer specifying the number of gray levels. This parameter will create a mask of size \emph{levels x levels} internally}
+      \item{\code{ks}}{an integer specifying the kernel size. A kernel of 1's will be created and the \emph{cv2.filter2D} filter will be utilized for the convolution}
+      \item{\code{distance}}{a numeric value specifying the pixel pair distance offsets (a 'pixel' value such as 1.0, 2.0 etc.)}
+      \item{\code{angle}}{a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.)}
+      \item{\code{verbose}}{a boolean. If TRUE then information will be printed out in the console}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a list object if the method is set to 'ASM_Energy' otherwise a numeric matrix
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{img}}{a numeric matrix}
-
-\item{\code{method}}{a character string specifying the method. Can be one of 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM_Energy', 'max' or 'entropy'}
-
-\item{\code{vmin}}{a numeric value specifying the minimum value of the input image ( \emph{img} )}
-
-\item{\code{vmax}}{a numeric value specifying the maximum value of the input image ( \emph{img} )}
-
-\item{\code{levels}}{an integer specifying the window size. This parameter will create a mask of size \emph{levels x levels} internally}
-
-\item{\code{ks}}{an integer specifying the kernel size. A kernel of 1's will be created and the \emph{cv2.filter2D} filter will be utilized for the convolution}
-
-\item{\code{distance}}{a numeric value specifying the pixel pair distance offsets (a 'pixel' value such as 1.0, 2.0 etc.)}
-
-\item{\code{angle}}{a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.)}
-
-\item{\code{verbose}}{a boolean. If TRUE then information will be printed out in the console}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-a list object if the method is set to 'ASM_Energy' otherwise a numeric matrix
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-fastglcm-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-fastglcm-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{fastglcm$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{fastglcm$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{fastglcm$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

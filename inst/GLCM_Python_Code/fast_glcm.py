@@ -1,9 +1,14 @@
 # coding: utf-8
 
+# This file is part of https://github.com/tzm030329/GLCM (MIT License, see the LICENSE file), commit 62167e7 of 2022-04-17.
+# Modifications for the 'fastGLCM' R package (2026-12-31):
+#   - 'matplotlib' and 'skimage' are not imported and the example of the '__main__' section was removed (the functions
+#     require only 'numpy' and 'cv2'; the 'sample.py' and 'plot.py' files include examples)
+#   - the co-occurrence counts are computed as 32-bit floats and not as 8-bit integers, which were limited to 255
+#     (a kernel size of 16 or more can give higher counts)
+
 import numpy as np
-import matplotlib.pyplot as plt
 import cv2
-from skimage import data
 
 
 def main():
@@ -51,18 +56,17 @@ def fast_glcm(img, vmin=0, vmax=255, levels=8, kernel_size=5, distance=1.0, angl
                          borderMode=cv2.BORDER_REPLICATE)
 
     # make glcm
-    glcm = np.zeros((levels, levels, h, w), dtype=np.uint8)
+    glcm = np.zeros((levels, levels, h, w), dtype=np.float32)
     for i in range(levels):
         for j in range(levels):
             mask = ((gl1==i) & (gl2==j))
             glcm[i,j, mask] = 1
 
-    kernel = np.ones((ks, ks), dtype=np.uint8)
+    kernel = np.ones((ks, ks), dtype=np.float32)
     for i in range(levels):
         for j in range(levels):
             glcm[i,j] = cv2.filter2D(glcm[i,j], -1, kernel)
 
-    glcm = glcm.astype(np.float32)
     return glcm
 
 
@@ -178,13 +182,3 @@ def fast_glcm_entropy(img, vmin=0, vmax=255, levels=8, ks=5, distance=1.0, angle
 
 if __name__ == '__main__':
     main()
-
-    levels = 8
-    ks = 5
-    mi, ma = 0, 255
-
-    img = data.camera()
-    h,w = img.shape
-
-    img[:,:w//2] = img[:,:w//2]//2+127
-    glcm_mean = fast_glcm_mean(img, mi, ma, levels, ks)

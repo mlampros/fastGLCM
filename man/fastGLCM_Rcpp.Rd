@@ -17,19 +17,19 @@ fastGLCM_Rcpp(
 )
 }
 \arguments{
-\item{data}{a numeric matrix}
+\item{data}{a numeric matrix with pixel values between 0 and 255 (an image with values between 0 and 1 must be multiplied by 255 first, see the example section). Missing values are not allowed}
 
 \item{methods}{a vector of character strings. One or all of the following: 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM', 'energy', 'max', 'entropy'}
 
-\item{levels}{an integer specifying the window size. This parameter will create a mask of size \emph{levels x levels} internally}
+\item{levels}{an integer (between 1 and 256) specifying the number of gray levels. This parameter will create a mask of size \emph{levels x levels} internally}
 
-\item{kernel_size}{an integer specifying the kernel size. A kernel of 1's will be created and the \emph{cv2.filter2D} filter will be utilized for the convolution}
+\item{kernel_size}{an integer specifying the kernel size. A kernel of 1's will be created for the convolution}
 
 \item{distance}{a numeric value specifying the pixel pair distance offsets (a 'pixel' value such as 1.0, 2.0 etc.)}
 
-\item{angle}{a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.)}
+\item{angle}{a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.). An angle of 0 degrees pairs each pixel with the pixel to its right, 45 degrees with the pixel up and to the right, 90 degrees with the pixel above and 135 degrees with the pixel up and to the left. The offset is rounded to the nearest pixel}
 
-\item{dir_save}{either NULL or a character string specifying a valid path to a directory where the output GLCM matrices (for the specified 'methods') will be saved. By setting this parameter to a valid directory the memory usage will be decreased.}
+\item{dir_save}{either NULL or a character string specifying a valid path to an existing directory where the output GLCM matrices (for the specified 'methods') will be saved. By setting this parameter to a valid directory the memory usage will be decreased.}
 
 \item{threads}{an integer value specifying the number of cores to run in parallel}
 
@@ -55,6 +55,9 @@ vectorized functions, however it's a lot faster when computing all features at o
 
 The \strong{dir_save} parameter allows the user to save the GLCM's as .csv files to a directory. That way the output GLCM's matrices won't be returned in the R session (reduced memory usage). However, by
 saving the GLCM's to .csv files the computation time increases.
+
+\strong{Differences to the python fastGLCM module:} The convolution of the Armadillo library does not interpolate at the image boundaries, whereas the one of OpenCV does. Therefore
+the pixels close to the border of the image (half the \emph{kernel_size}) differ from the output of the \emph{fastglcm} R6 class. All other pixels are the same.
 }
 \examples{
 

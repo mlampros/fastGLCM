@@ -7,6 +7,9 @@
 Reference: https://github.com/tzm030329/GLCM
 --------------------------------------------
 
+The 'fast_glcm.py' file of the 'GLCM_Python_Code' directory was modified for the 'fastGLCM' R package
+(the modifications are listed at the top of the file). All other files of the directory are unchanged.
+
 MIT License
 
 Copyright (c) 2021 Taka Tzm

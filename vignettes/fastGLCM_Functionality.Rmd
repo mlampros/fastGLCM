@@ -23,7 +23,7 @@ The **fastGLCM** R package is an *RcppArmadillo* implementation of the Python Co
 
 This vignette shows how to use the Rcpp Armadillo version of the *fastGLCM* R package. 
 
-The python version works similarly and is included as an R6 class (see the documentation of *fastglcm*). However, it requires a python configuration in the user's operating system and additionally the installation of the [reticulate](https://github.com/rstudio/reticulate) R package.
+The python version works similarly and is included as an R6 class (see the documentation of *fastglcm*). It requires the [reticulate](https://github.com/rstudio/reticulate) R package, which installs Python and the required Python packages (*numpy* and *opencv-python-headless*) automatically if no Python configuration is selected.
 
 <br>
 

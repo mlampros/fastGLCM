@@ -4,25 +4,25 @@ testthat::test_that("the pixel values of the input image are between 0 and 255, 
 
   im_norm_betw_0_and_285 = OpenImageR::norm_matrix_range(data = im, min_value = 0.0, max_value = 285)
 
-  testthat::expect_error( fastGLCM_Rcpp(data = im_norm_betw_0_and_285, methods = 'mean', levels = 8, kernel_size = 5, distance = 0.0, angle = 1.0, threads = 1) )
+  testthat::expect_error( fastGLCM_Rcpp(data = im_norm_betw_0_and_285, methods = 'mean', levels = 8, kernel_size = 5, distance = 1.0, angle = 0.0, threads = 1) )
 })
 
 
 testthat::test_that("the input data (image) is of type matrix", {
 
-  testthat::expect_error( fastGLCM_Rcpp(data = im_3d, methods = 'mean', levels = 8, kernel_size = 5, distance = 0.0, angle = 1.0, threads = 1) )
+  testthat::expect_error( fastGLCM_Rcpp(data = im_3d, methods = 'mean', levels = 8, kernel_size = 5, distance = 1.0, angle = 0.0, threads = 1) )
 })
 
 
 testthat::test_that("the input method is valid!", {
 
-  testthat::expect_error( fastGLCM_Rcpp(data = im, methods = 'INVALID', levels = 8, kernel_size = 5, distance = 0.0, angle = 1.0, threads = 1) )
+  testthat::expect_error( fastGLCM_Rcpp(data = im, methods = 'INVALID', levels = 8, kernel_size = 5, distance = 1.0, angle = 0.0, threads = 1) )
 })
 
 
 testthat::test_that("the input methods (all) are valid", {
 
-  testthat::expect_error( fastGLCM_Rcpp(data = im, methods = c('mean', 'INVALID'), levels = 8, kernel_size = 5, distance = 0.0, angle = 1.0, threads = 1) )
+  testthat::expect_error( fastGLCM_Rcpp(data = im, methods = c('mean', 'INVALID'), levels = 8, kernel_size = 5, distance = 1.0, angle = 0.0, threads = 1) )
 })
 
 
@@ -32,8 +32,8 @@ testthat::test_that("the input methods return the correct output object", {
                           methods = methods,
                           levels = 8,
                           kernel_size = 5,
-                          distance = 0.0,
-                          angle = 1.0,
+                          distance = 1.0,
+                          angle = 0.0,
                           threads = 1)
 
   dim_im = dim(im)
@@ -45,7 +45,8 @@ testthat::test_that("the input methods return the correct output object", {
 
 testthat::test_that("the 'fastglcm' R6 class works on Github (it's not tested on CRAN)", {
 
-  testthat::skip_on_cran()         # skip on CRAN because it requires a Python configuration
+  skip_test_if_no_python()         # skipped on CRAN because it requires Python
+  skip_test_if_no_module(c('numpy', 'cv2'))
 
   MIN = min(as.vector(im))
   MAX = max(as.vector(im))

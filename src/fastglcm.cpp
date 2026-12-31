@@ -1,9 +1,9 @@
 # include <RcppArmadillo.h>
-# include <OpenImageRheader.h>
 // [[Rcpp::depends("RcppArmadillo")]]
 // [[Rcpp::plugins(openmp)]]
-// [[Rcpp::depends(OpenImageR)]]
 
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 #ifdef WIN32
@@ -64,6 +64,23 @@ double deg2rad(double x) {
 }
 
 
+// The offset (in pixels) of the second pixel of each pixel pair along one dimension. The offset is rounded to
+// the nearest pixel (a half is rounded up) as the "cv2.warpAffine()" function does with "flags=cv2.INTER_NEAREST"
+// (the Python code keeps the offset as a 32-bit float). The offset is limited to the 'size' of the dimension
+//
+
+long long pixel_offset(double value, long long size) {
+
+  if (!std::isfinite(value)) Rcpp::stop("The 'distance' and 'angle' parameters must be finite numbers!");
+
+  double value_float = static_cast<float>(value);
+  double rounded = std::floor(value_float + 0.5);
+  double limit = static_cast<double>(size);
+
+  return static_cast<long long>(std::max(-limit, std::min(limit, rounded)));
+}
+
+
 // Limitations compared to the cv2.Filter2D(): There is no border interpolation when applying 2D-convolution in armadillo using conv2(). Depending on the
 // kernel size there might be artifacts at the border of the image. The bigger the kernel_size parameter the more obvious the artifacts at the border of
 // the image will be. I could add an offset parameter to account for this but it will slow down the function, that means I would have to extend the image
@@ -90,18 +107,27 @@ arma::cube fast_glcm(arma::Mat<int>& img,
   // arma::Mat<int> gl1 = digitize(img, levels + 1, vmin, vmax + 1);
   arma::mat gl1 = digitize(img, levels + 1, vmin, vmax + 1);
 
-  // make shifted image
+  // make shifted image: the second pixel of the pair of the pixel (row, col) is the pixel (row + shift_rows, col + shift_cols).
+  // For instance an angle of 0 degrees gives the pixel to the right, 45 degrees the pixel up and to the right, 90 degrees the
+  // pixel above and 135 degrees the pixel up and to the left. Outside of the image the nearest pixel of the image is used.
+  // This corresponds to "cv2.warpAffine(gl1, mat, (w,h), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)" of the
+  // Python code. ( Until version 1.0.3 the 'warpAffine_2d()' function of the OpenImageR package was used, which truncated
+  // an offset such as 0.707 [ an angle of 45 degrees ] to 0 or to 1 pixel depending on its sign. )
   double dx = distance * std::cos(deg2rad(angle));
   double dy = distance * std::sin(deg2rad(-angle));
-  arma::mat aff_transf_mt = { {1.0, 0.0, -dx}, {0.0, 1.0, -dy} };
-
-  // load the warpAffine 2-dimensional function
-  oimageR::Warp_Affine warp;
-  arma::mat gl2 = warp.warpAffine_2d(gl1, aff_transf_mt, gl1.n_cols, gl1.n_rows, threads);
-  // arma::Mat<int> gl2 = arma::join_horiz(gl1.cols(1, gl1.n_cols - 1), gl1.col(gl1.n_cols - 1));           // initial version of 'gl2' where 'angle' and 'distance' were not included in the 'fast_glcm()' function
+  long long shift_cols = pixel_offset(dx, w);
+  long long shift_rows = pixel_offset(dy, h);
 
   arma::Mat<int> gl1_int = arma::conv_to<arma::Mat<int>>::from(gl1);           // convert 'gl1' to type integer so that I can compare with the i,j indexing in the for-loop
-  arma::Mat<int> gl2_int = arma::conv_to<arma::Mat<int>>::from(gl2);           // convert 'gl2' to type integer so that I can compare with the i,j indexing in the for-loop
+  arma::Mat<int> gl2_int(h, w);
+
+  for (long long col = 0; col < w; col++) {
+    long long col_pair = std::max(0LL, std::min(static_cast<long long>(w) - 1, col + shift_cols));
+    for (long long row = 0; row < h; row++) {
+      long long row_pair = std::max(0LL, std::min(static_cast<long long>(h) - 1, row + shift_rows));
+      gl2_int(row, col) = gl1_int(row_pair, col_pair);
+    }
+  }
 
   arma::cube glcm(h, w, levels * levels);
   glcm.fill(0);
@@ -162,6 +188,16 @@ arma::cube fast_glcm(arma::Mat<int>& img,
 // [[Rcpp::export]]
 bool method_exists(std::vector<std::string> methods, std::string this_method) {
   return std::any_of(methods.begin(), methods.end(), [&this_method](std::string i){return i == this_method;});
+}
+
+
+// save a matrix as a .csv file and stop if the file can not be written
+//
+
+void save_csv(arma::mat& x, const std::string& file) {
+  if (!x.save(file, arma::csv_ascii)) {
+    Rcpp::stop("The file '%s' can not be saved! Make sure that the 'dir_save' directory exists and that it is writable.", file);
+  }
 }
 
 
@@ -247,7 +283,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
 
   if (!mean_mt.empty() && method_exists(methods, "mean")) {
     if (dir_save.isNotNull()) {
-      mean_mt.save(dir_name + "mean.csv", arma::csv_ascii);
+      save_csv(mean_mt, dir_name + "mean.csv");
       mean_mt.reset();                                                     // To forcefully release memory
     }
     else {
@@ -257,7 +293,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   if (!std_mt.empty()) {
     arma::mat std_out = arma::sqrt(std_mt);
     if (dir_save.isNotNull()) {
-      std_out.save(dir_name + "std.csv", arma::csv_ascii);
+      save_csv(std_out, dir_name + "std.csv");
       std_mt.reset();
       std_out.reset();
     }
@@ -267,7 +303,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   }
   if (!cont.empty()) {
     if (dir_save.isNotNull()) {
-      cont.save(dir_name + "contrast.csv", arma::csv_ascii);
+      save_csv(cont, dir_name + "contrast.csv");
       cont.reset();
     }
     else {
@@ -276,7 +312,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   }
   if (!diss.empty()) {
     if (dir_save.isNotNull()) {
-      diss.save(dir_name + "dissimilarity.csv", arma::csv_ascii);
+      save_csv(diss, dir_name + "dissimilarity.csv");
       diss.reset();
     }
     else {
@@ -285,7 +321,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   }
   if (!homo.empty()) {
     if (dir_save.isNotNull()) {
-      homo.save(dir_name + "homogeneity.csv", arma::csv_ascii);
+      save_csv(homo, dir_name + "homogeneity.csv");
       homo.reset();
     }
     else {
@@ -294,7 +330,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   }
   if (!ASM.empty() && method_exists(methods, "ASM")) {
     if (dir_save.isNotNull()) {
-      ASM.save(dir_name + "ASM.csv", arma::csv_ascii);
+      save_csv(ASM, dir_name + "ASM.csv");
     }
     else {
       GLCM_list["ASM"] = ASM;
@@ -304,7 +340,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
     arma::mat ene_out = arma::sqrt(ASM);
     ASM.reset();
     if (dir_save.isNotNull()) {
-      ene_out.save(dir_name + "energy.csv", arma::csv_ascii);
+      save_csv(ene_out, dir_name + "energy.csv");
       ene_out.reset();
     }
     else {
@@ -314,7 +350,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
   if (method_exists(methods, "max")) {
     arma::mat max_out = arma::max(glcm, 2);
     if (dir_save.isNotNull()) {
-      max_out.save(dir_name + "max.csv", arma::csv_ascii);
+      save_csv(max_out, dir_name + "max.csv");
       max_out.reset();
     }
     else {
@@ -337,7 +373,7 @@ Rcpp::List fast_GLCM(arma::Mat<int>& img,
     arma::mat ent  = arma::sum(glcm, 2);
 
     if (dir_save.isNotNull()) {
-      ent.save(dir_name + "entropy.csv", arma::csv_ascii);
+      save_csv(ent, dir_name + "entropy.csv");
       ent.reset();
     }
     else {

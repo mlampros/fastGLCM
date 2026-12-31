@@ -61,13 +61,13 @@ plot_multi_images = function(list_images,
 
 #' GLCM feature texture extraction
 #'
-#' @param data a numeric matrix
+#' @param data a numeric matrix with pixel values between 0 and 255 (an image with values between 0 and 1 must be multiplied by 255 first, see the example section). Missing values are not allowed
 #' @param methods a vector of character strings. One or all of the following: 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM', 'energy', 'max', 'entropy'
-#' @param levels an integer specifying the window size. This parameter will create a mask of size \emph{levels x levels} internally
-#' @param kernel_size an integer specifying the kernel size. A kernel of 1's will be created and the \emph{cv2.filter2D} filter will be utilized for the convolution
+#' @param levels an integer (between 1 and 256) specifying the number of gray levels. This parameter will create a mask of size \emph{levels x levels} internally
+#' @param kernel_size an integer specifying the kernel size. A kernel of 1's will be created for the convolution
 #' @param distance a numeric value specifying the pixel pair distance offsets (a 'pixel' value such as 1.0, 2.0 etc.)
-#' @param angle a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.)
-#' @param dir_save either NULL or a character string specifying a valid path to a directory where the output GLCM matrices (for the specified 'methods') will be saved. By setting this parameter to a valid directory the memory usage will be decreased.
+#' @param angle a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.). An angle of 0 degrees pairs each pixel with the pixel to its right, 45 degrees with the pixel up and to the right, 90 degrees with the pixel above and 135 degrees with the pixel up and to the left. The offset is rounded to the nearest pixel
+#' @param dir_save either NULL or a character string specifying a valid path to an existing directory where the output GLCM matrices (for the specified 'methods') will be saved. By setting this parameter to a valid directory the memory usage will be decreased.
 #' @param threads an integer value specifying the number of cores to run in parallel
 #' @param verbose a boolean. If TRUE then information will be printed out in the console
 #'
@@ -88,6 +88,9 @@ plot_multi_images = function(list_images,
 #'
 #' The \strong{dir_save} parameter allows the user to save the GLCM's as .csv files to a directory. That way the output GLCM's matrices won't be returned in the R session (reduced memory usage). However, by
 #' saving the GLCM's to .csv files the computation time increases.
+#'
+#' \strong{Differences to the python fastGLCM module:} The convolution of the Armadillo library does not interpolate at the image boundaries, whereas the one of OpenCV does. Therefore
+#' the pixels close to the border of the image (half the \emph{kernel_size}) differ from the output of the \emph{fastglcm} R6 class. All other pixels are the same.
 #'
 #' @references
 #' https://github.com/tzm030329/GLCM
@@ -158,6 +161,24 @@ fastGLCM_Rcpp = function(data,
   if (verbose) t_start = proc.time()
 
   if (!inherits(data, 'matrix')) stop("The 'data' parameter must be of type 'matrix'!", call. = F)
+  if (!is.numeric(data) || length(data) == 0) stop("The 'data' parameter must be a non-empty numeric matrix!", call. = F)
+  if (anyNA(data)) stop("The 'data' parameter must not include missing values!", call. = F)
+
+  range_data = range(data)
+  if (range_data[1] < 0 || range_data[2] > 255) stop("The pixel values of the 'data' parameter must be between 0 and 255!", call. = F)
+  if (range_data[2] <= 1 && range_data[1] < range_data[2]) {
+    warning("The pixel values of the 'data' parameter are between 0 and 1, but values between 0 and 255 are expected: all pixels fall in the same gray level. Multiply the image by 255 first (see the example section of the documentation).", call. = F)
+  }
+
+  if (!is.numeric(levels) || length(levels) != 1 || is.na(levels) || levels < 1 || levels > 256) stop("The 'levels' parameter must be a number between 1 and 256!", call. = F)
+  if (!is.numeric(kernel_size) || length(kernel_size) != 1 || is.na(kernel_size) || kernel_size < 1) stop("The 'kernel_size' parameter must be a number greater than or equal to 1!", call. = F)
+  if (!is.numeric(distance) || length(distance) != 1 || !is.finite(distance)) stop("The 'distance' parameter must be a (finite) number!", call. = F)
+  if (!is.numeric(angle) || length(angle) != 1 || !is.finite(angle)) stop("The 'angle' parameter must be a (finite) number!", call. = F)
+
+  if (!is.null(dir_save)) {
+    if (!is.character(dir_save) || length(dir_save) != 1 || !dir.exists(dir_save)) stop("The 'dir_save' parameter must be a valid path to an existing directory!", call. = F)
+  }
+
   if (!all(methods %in% c('mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM', 'energy', 'max', 'entropy'))) stop("The 'methods' parameter must be one (or more) of the following: 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM', 'energy', 'max', 'entropy'!", call. = F)
 
   obj_out = fast_GLCM(img = data,
@@ -176,6 +197,13 @@ fastGLCM_Rcpp = function(data,
 
 
 #' GLCM feature texture extraction
+#'
+#' @details
+#'
+#' The \emph{fastglcm} R6 class uses the Python code of the 'GLCM_Python_Code' directory of the package through the \emph{reticulate} R package. It requires Python and
+#' the \emph{numpy} and \emph{opencv-python-headless} (or \emph{opencv-python}) Python packages. If no Python configuration is selected, then \emph{reticulate} installs them
+#' in a temporary Python environment the first time that the class is used (see \code{\link[reticulate]{py_require}}). To use your own Python configuration select it
+#' (for instance with \code{reticulate::use_python()}) before the first use of the class.
 #'
 #' @export
 #'
@@ -243,8 +271,8 @@ fastGLCM_Rcpp = function(data,
 #'                                method = item_m,
 #'                                vmin = as.integer(MIN),
 #'                                vmax = as.integer(MAX),
-#'                                levels = as.integer(8),
-#'                                ks = as.integer(5),
+#'                                levels = 8,
+#'                                ks = 5,
 #'                                distance = 1.0,
 #'                                angle = 0.0)
 #'
@@ -287,16 +315,13 @@ fastglcm <- R6::R6Class("fastglcm",
 
                           initialize = function() {
 
-                            message("The 'fastglcm' R6 class requires that the user has already configured Python, so that it can be used from within R!")
+                            if (!rlang::is_installed("reticulate", version = "1.41.0")) stop("I expect that the 'reticulate' R package (version 1.41.0 or later) is installed so that the 'fastglcm' R6 class can be used!", call. = F)
 
-                            if (rlang::is_installed("reticulate")) {
-                              self$MODULE = reticulate::py_run_file(file = system.file('GLCM_Python_Code', 'fast_glcm.py', package = 'fastGLCM'), convert = TRUE)
-                            }
-                            else {
-                              self$MODULE = NULL
-                            }
+                            # the python packages that 'reticulate' installs in a temporary environment, if the user has not selected a python configuration
+                            reticulate::py_require(c("numpy", "opencv-python-headless"))
 
-                            if (is.null(self$MODULE)) stop("I expect that the 'reticulate' R package is installed so that the 'fastglcm' R6 class can be used!", call. = F)
+                            # the python code is imported as a module, therefore the code of its 'main' section does not run
+                            self$MODULE = reticulate::import_from_path(module = 'fast_glcm', path = system.file('GLCM_Python_Code', package = 'fastGLCM'), convert = TRUE)
                           },
 
                           #' @description
@@ -306,7 +331,7 @@ fastglcm <- R6::R6Class("fastglcm",
                           #' @param method a character string specifying the method. Can be one of 'mean', 'std', 'contrast', 'dissimilarity', 'homogeneity', 'ASM_Energy', 'max' or 'entropy'
                           #' @param vmin a numeric value specifying the minimum value of the input image ( \emph{img} )
                           #' @param vmax a numeric value specifying the maximum value of the input image ( \emph{img} )
-                          #' @param levels an integer specifying the window size. This parameter will create a mask of size \emph{levels x levels} internally
+                          #' @param levels an integer specifying the number of gray levels. This parameter will create a mask of size \emph{levels x levels} internally
                           #' @param ks an integer specifying the kernel size. A kernel of 1's will be created and the \emph{cv2.filter2D} filter will be utilized for the convolution
                           #' @param distance a numeric value specifying the pixel pair distance offsets (a 'pixel' value such as 1.0, 2.0 etc.)
                           #' @param angle a numeric value specifying the pixel pair angles (a 'degree' value such as 0.0, 30.0, 45.0, 90.0 etc.)
@@ -336,6 +361,8 @@ fastglcm <- R6::R6Class("fastglcm",
                             args_kwargs = mget(names(formals()), sys.frame(sys.nframe()))           # see: https://stackoverflow.com/a/14398674
                             args_kwargs[['method']] = NULL                                          # remove the 'method' parameter before using the do.call() function
                             args_kwargs[['verbose']] = NULL
+                            args_kwargs[['levels']] = as.integer(levels)                            # python expects integers ( a number such as 8 is a float in python )
+                            args_kwargs[['ks']] = as.integer(ks)
                             obj_out = do.call(private$method_module(method = method), args_kwargs)
                             if (verbose) compute_elapsed_time(time_start = t_start)
                             return(obj_out)

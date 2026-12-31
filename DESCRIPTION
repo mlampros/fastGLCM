@@ -1,8 +1,8 @@
 Package: fastGLCM
 Type: Package
 Title: 'GLCM' Texture Features
-Version: 1.0.3
-Date: 2025-09-14
+Version: 1.1.0
+Date: 2026-12-31
 Authors@R: c( person("Lampros", "Mouselimis", email = "mouselimislampros@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-8024-1546")), person("Takahiro", "Toizumi", role = "cph", comment = "Author of the fastGLCM Python code") )
 BugReports: https://github.com/mlampros/fastGLCM/issues
 URL: https://github.com/mlampros/fastGLCM, https://mlampros.github.io/fastGLCM/
@@ -18,10 +18,9 @@ Imports:
     utils
 LinkingTo: 
     Rcpp, 
-    RcppArmadillo,
-    OpenImageR
+    RcppArmadillo
 Suggests:
-    reticulate,
+    reticulate (>= 1.41.0),
     covr,
     knitr,
     rmarkdown,

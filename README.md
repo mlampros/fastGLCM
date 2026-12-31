@@ -1,8 +1,8 @@
 
 [![R-CMD-check](https://github.com/mlampros/fastGLCM/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mlampros/fastGLCM/actions/workflows/R-CMD-check.yaml)
 [![docs: passing](https://img.shields.io/badge/docs-passing-success.svg)](https://mlampros.github.io/fastGLCM/reference/index.html)
-[![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/fastGLCM)](http://cran.r-project.org/package=fastGLCM)
-[![Downloads](http://cranlogs.r-pkg.org/badges/grand-total/fastGLCM?color=blue)](http://www.r-pkg.org/pkg/fastGLCM)
+[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/fastGLCM)](https://CRAN.R-project.org/package=fastGLCM)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/fastGLCM?color=blue)](https://www.r-pkg.org/pkg/fastGLCM)
 [![](https://img.shields.io/docker/automated/mlampros/fastglcm.svg)](https://hub.docker.com/r/mlampros/fastglcm)
 [![status](https://tinyverse.netlify.app/badge/fastGLCM)](https://CRAN.R-project.org/package=fastGLCM)
 
@@ -14,9 +14,9 @@
 Fast GLCM feature texture computation. This R package includes two GLCM implementations: 
 
 * An Rcpp Armadillo implementation which is parallelized and modified to return all GLCM features at once. Preferably use this version but be aware that there is a difference when computing the convolution between the OpenCV (python fastGLCM implementation) and the Armadillo library (Rcpp implementation). OpenCV performs interpolation in the image boundaries whereas Armadillo does not. For big images there is no visual difference but it's visible in small imagery.
-* A fast GLCM feature texture computation based on *python numpy arrays* (for more information see the ['fastGLCM' Python Code Github Repository](https://github.com/tzm030329/GLCM)). To use this version, you will need to have Python configured in your Operating System and the [reticulate](https://github.com/rstudio/reticulate) R package installed.
+* A fast GLCM feature texture computation based on *python numpy arrays* (for more information see the ['fastGLCM' Python Code Github Repository](https://github.com/tzm030329/GLCM)). To use this version, you will need the [reticulate](https://github.com/rstudio/reticulate) R package (>= 1.41.0). Python and the *numpy* and *opencv-python-headless* Python packages are installed automatically in a temporary environment the first time that the *fastglcm* R6 class is used, if no Python configuration is selected. To use your own Python configuration, install the two Python packages in it and select it (for instance with `reticulate::use_python("/path/to/python", required = TRUE)`) in a new R session before the first use of the class.
 
-More details on the functionality of *fastGLCM* can be found in the package [Documentation](https://mlampros.github.io/fastGLCM/reference/index.html), [Vignette](https://mlampros.github.io/fastGLCM/articles/fastGLCM_Functionality.html) and [blog-post](http://mlampros.github.io/2022/08/16/gray_level_co_occurrence_matrix/)
+More details on the functionality of *fastGLCM* can be found in the package [Documentation](https://mlampros.github.io/fastGLCM/reference/index.html), [Vignette](https://mlampros.github.io/fastGLCM/articles/fastGLCM_Functionality.html) and [blog-post](https://mlampros.github.io/2022/08/16/gray_level_co_occurrence_matrix/)
 
 <br>
 
@@ -128,8 +128,8 @@ If you use the code of this repository in your paper or research please cite bot
 @Manual{,
   title = {{fastGLCM}: Fast Gray Level Co-occurrence Matrix computation (GLCM) using R},
   author = {Lampros Mouselimis},
-  year = {2025},
-  note = {R package version 1.0.3},
+  year = {2026},
+  note = {R package version 1.1.0},
   url = {https://CRAN.R-project.org/package=fastGLCM},
 }
 ```
